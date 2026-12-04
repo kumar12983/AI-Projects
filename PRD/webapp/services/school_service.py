@@ -3,6 +3,7 @@ NSW school catchment service — all SQL extracted from blueprints/schools.py.
 """
 import json
 import traceback
+from typing import Optional
 
 from psycopg2.extras import RealDictCursor
 
@@ -96,7 +97,7 @@ def autocomplete_school_postcodes(conn, school_id, query: str) -> list:
         return cur.fetchall()
 
 
-def get_school_info(conn, school_id) -> dict | None:
+def get_school_info(conn, school_id) -> Optional[dict]:
     """Return rich school info dict, or None if not found."""
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
@@ -381,7 +382,7 @@ def get_school_addresses(conn, school_id, street_number: str = '', street: str =
     }
 
 
-def get_school_boundary(conn, school_id) -> dict | None:
+def get_school_boundary(conn, school_id) -> Optional[dict]:
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """

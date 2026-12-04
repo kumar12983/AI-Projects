@@ -83,6 +83,10 @@ Core modules:
             └── workflow_config.json.template
 ```
 
+## macOS terminal commands
+
+See [scripts/MAC_TERMINAL_COMMANDS.md](scripts/MAC_TERMINAL_COMMANDS.md) for common macOS terminal commands for files, terminal screens, Git, Python, processes, and network operations.
+
 ## Troubleshooting
 
 ### Config file not found

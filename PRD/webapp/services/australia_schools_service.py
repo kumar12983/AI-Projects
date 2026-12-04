@@ -3,6 +3,7 @@ Australia-wide school (5 km radius) service — all SQL from blueprints/australi
 """
 import json
 import traceback
+from typing import Optional
 
 from psycopg2.extras import RealDictCursor
 
@@ -41,7 +42,7 @@ def autocomplete_australia_schools(conn, query: str, state: str = '') -> list:
         ]
 
 
-def get_australia_school_info(conn, acara_sml_id) -> dict | None:
+def get_australia_school_info(conn, acara_sml_id) -> Optional[dict]:
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -114,7 +115,7 @@ def get_australia_school_info(conn, acara_sml_id) -> dict | None:
 def get_australia_school_addresses(conn, acara_sml_id: int,
                                    street_number: str = '', street: str = '',
                                    suburb: str = '', postcode: str = '', state: str = '',
-                                   limit: int = 100, offset: int = 0) -> dict | None:
+                                   limit: int = 100, offset: int = 0) -> Optional[dict]:
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             "SELECT latitude, longitude FROM gnaf.school_profile_2025 WHERE acara_sml_id = %s LIMIT 1",

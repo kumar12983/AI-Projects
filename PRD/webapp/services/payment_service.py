@@ -2,6 +2,7 @@
 Payment service — Stripe integration extracted from payments.py.
 """
 import os
+from typing import Optional
 
 import stripe
 from dotenv import load_dotenv
@@ -13,7 +14,7 @@ PREMIUM_PRICE_ID      = os.getenv('STRIPE_PREMIUM_PRICE_ID')
 
 
 def create_checkout_session(conn, user_id: int, user_email: str,
-                             stripe_customer_id: str | None,
+                             stripe_customer_id: Optional[str],
                              host_url: str) -> dict:
     """
     Create (or reuse) a Stripe Customer and return a Stripe checkout session.

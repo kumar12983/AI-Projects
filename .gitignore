@@ -26,6 +26,8 @@ PRD/webapp/ga_services.json
 scripts/output_2077_multi.json
 PRD/webapp/test_greenvale_catchment.py
 PRD/.env
+PRD/webapp/.env
+.env
 PRD/scripts/vg_data/*
 ~$ICA-Historical-Normalised-Catastrophe-Master-Updated-2026_02.xlsx
 ICA-Historical-Normalised-Catastrophe-Master-Updated-2026_02.xlsx

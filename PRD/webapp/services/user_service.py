@@ -6,6 +6,7 @@ import os
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from typing import Optional
 
 from models import User
 
@@ -33,7 +34,7 @@ def _send_email_smtp(to_address: str, subject: str, html_body: str) -> None:
         server.sendmail(mail_sender, to_address, msg.as_string())
 
 
-def register_user(conn, email: str, password: str, full_name: str) -> int | None:
+def register_user(conn, email: str, password: str, full_name: str) -> Optional[int]:
     """Create a new user. Returns user_id on success, None on failure."""
     existing = User.get_by_email(conn, email)
     if existing:
@@ -42,7 +43,7 @@ def register_user(conn, email: str, password: str, full_name: str) -> int | None
     return User.create_user(conn, email, password, full_name)
 
 
-def authenticate_user(conn, email: str, password: str) -> User | None:
+def authenticate_user(conn, email: str, password: str) -> Optional[User]:
     """Verify credentials. Returns a User instance on success, None otherwise."""
     user_data = User.get_by_email(conn, email)
     if not user_data or not User.verify_password(user_data['password_hash'], password):
@@ -71,7 +72,7 @@ def authenticate_user(conn, email: str, password: str) -> User | None:
     )
 
 
-def get_user_by_id(conn, user_id: int) -> User | None:
+def get_user_by_id(conn, user_id: int) -> Optional[User]:
     return User.get_by_id(conn, user_id)
 
 

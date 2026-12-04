@@ -34,7 +34,7 @@ _origins = [
     o.strip()
     for o in os.getenv(
         "CORS_ALLOW_ORIGINS",
-        "http://localhost:3000,http://localhost:5000",
+        "http://localhost:3000,http://localhost:5001",
     ).split(",")
 ]
 app.add_middleware(
