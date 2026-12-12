@@ -55,6 +55,7 @@ def autocomplete_schools(conn, query: str, school_type: str = '', state: str = '
 
 
 def autocomplete_school_streets(conn, school_id, query: str) -> list:
+    school_id = str(school_id)
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -70,6 +71,7 @@ def autocomplete_school_streets(conn, school_id, query: str) -> list:
 
 
 def autocomplete_school_suburbs(conn, school_id, query: str) -> list:
+    school_id = str(school_id)
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -84,6 +86,7 @@ def autocomplete_school_suburbs(conn, school_id, query: str) -> list:
 
 
 def autocomplete_school_postcodes(conn, school_id, query: str) -> list:
+    school_id = str(school_id)
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """

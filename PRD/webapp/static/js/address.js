@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const urlParams = new URLSearchParams(window.location.search);
     const suburbParam = urlParams.get('suburb');
     const postcodeParam = urlParams.get('postcode');
+    const stateParam = urlParams.get('state');
     const autoSearch = urlParams.get('auto');
 
     const streetSuggestions = document.getElementById('street-suggestions');
@@ -25,6 +26,19 @@ document.addEventListener('DOMContentLoaded', () => {
     if (suburbParam || postcodeParam) {
         if (suburbParam) suburbInput.value = suburbParam;
         if (postcodeParam) postcodeInput.value = postcodeParam;
+        if (stateParam) {
+            const stateAbbreviations = {
+                'New South Wales': 'NSW',
+                'Victoria': 'VIC',
+                'Queensland': 'QLD',
+                'South Australia': 'SA',
+                'Western Australia': 'WA',
+                'Tasmania': 'TAS',
+                'Northern Territory': 'NT',
+                'Australian Capital Territory': 'ACT'
+            };
+            stateInput.value = stateAbbreviations[stateParam] || stateParam.toUpperCase();
+        }
 
         // Auto-execute search if auto=true
         if (autoSearch === 'true') {
@@ -172,13 +186,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     <table class="results-table">
                         <thead>
                             <tr>
-                                <th>Unit/Flat</th>
                                 <th>Street Number</th>
                                 <th>Street Name</th>
                                 <th>Suburb</th>
                                 <th>State</th>
                                 <th>Postcode</th>
-                                <th>GNAF ID</th>
                                 <th>Coordinates</th>
                                 <th>School Catchments</th>
                                 <th>Last Sold</th>
@@ -194,9 +206,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? `${addr.number_first}${addr.number_first_suffix || ''}-${addr.number_last}${addr.number_last_suffix || ''}`
                     : `${addr.number_first || 'N/A'}${addr.number_first_suffix || ''}`;
 
-                const unit = addr.flat_number
-                    ? (addr.flat_type ? `${addr.flat_type} ${addr.flat_number}` : addr.flat_number)
+                const unitNumber = addr.flat_number ? addr.flat_number.toString() : '';
+                const unit = unitNumber
+                    ? (addr.flat_type ? `${addr.flat_type} ${unitNumber}` : unitNumber)
                     : '-';
+                const streetNumberDisplay = unitNumber
+                    ? `${unitNumber} / ${streetNumber}`
+                    : streetNumber;
 
                 const coords = addr.latitude && addr.longitude
                     ? `${parseFloat(addr.latitude).toFixed(6)}, ${parseFloat(addr.longitude).toFixed(6)}`
@@ -238,10 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
 
-                // Google Maps link with pin dropped at coordinates
-                const googleMapsUrl = addr.latitude && addr.longitude
-                    ? `https://www.google.com/maps?q=${parseFloat(addr.latitude).toFixed(6)},${parseFloat(addr.longitude).toFixed(6)}`
-                    : '';
+                // Coordinates are required to enable Routes shortcut
+                const hasCoordinates = Boolean(addr.latitude && addr.longitude);
 
                 const geocodeType = addr.geocode_type_code || 'N/A';
 
@@ -293,7 +307,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         confidenceColor = '#dc3545';
                     }
                 }
-                const gnafId = addr.address_detail_pid || 'N/A';
+                const routeStartAddress = (addr.full_address || [
+                    unit !== '-' ? unit : null,
+                    streetNumber !== 'N/A' ? streetNumber : null,
+                    streetName || null,
+                    addr.suburb || null,
+                    addr.state || null,
+                    addr.postcode || null
+                ].filter(Boolean).join(' ')).trim();
+                const routeUrl = `/routes?origin=${encodeURIComponent(routeStartAddress)}`;
 
                 // Construct property URLs
                 const formatForUrl = (str) => {
@@ -352,7 +374,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const urlStreetNumber = streetNumber.replace('N/A', '').trim();
 
                 // Get unit number (just the number, not the type)
-                const urlUnitNumber = addr.flat_number ? addr.flat_number.toString() : '';
+                const urlUnitNumber = unitNumber;
 
                 const urlStreetNameRealEstate = formatForUrl([addr.street_name, expandStreetTypeRealEstate(addr.street_type)].filter(Boolean).join(' '));
                 const urlStreetNameDomain = formatForUrl([addr.street_name, expandStreetTypeDomain(addr.street_type)].filter(Boolean).join(' '));
@@ -384,16 +406,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 return `
                                 <tr data-row-index="${index}" data-lat="${addr.latitude || ''}" data-lng="${addr.longitude || ''}" data-state="${addr.state || 'NSW'}">
-                                    <td>${unit}</td>
-                                    <td><strong>${streetNumber}</strong></td>
+                                    <td><strong>${streetNumberDisplay}</strong></td>
                                     <td>${streetName || 'N/A'}</td>
                                     <td>${addr.suburb || 'N/A'}</td>
                                     <td>${addr.state || 'N/A'}</td>
                                     <td>${addr.postcode || 'N/A'}</td>
-                                    <td style="font-size: 0.75rem; font-family: monospace; color: var(--text-muted);">${gnafId}</td>
                                     <td style="font-size: 0.85rem;">
-                                        ${googleMapsUrl
-                        ? `<a href="${googleMapsUrl}" target="_blank" class="coords-button" title="View on Google Maps${distanceFromCBD ? '&#10;' + distanceFromCBD : ''}">📍 ${coords}</a>`
+                                        ${hasCoordinates
+                        ? `<a href="${routeUrl}" class="coords-button" title="Open Routes page with this address as starting address${distanceFromCBD ? '&#10;' + distanceFromCBD : ''}">Routes</a>`
                         : '<span style="color: var(--text-muted);">N/A</span>'}
                                     </td>
                                     <td class="school-catchment-cell" style="font-size: 0.85rem;">
@@ -438,6 +458,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             resultsDiv.innerHTML = handleAPIError(error);
         }
+
     }
 
     // Function to fetch school catchments for all addresses

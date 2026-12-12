@@ -1,0 +1,27 @@
+<svg width="640" height="360" viewBox="0 0 640 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EFF6FF"/>
+      <stop offset="0.55" stop-color="#DBEAFE"/>
+      <stop offset="1" stop-color="#E0F2FE"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(356 160) rotate(90) scale(130 150)">
+      <stop stop-color="#93C5FD"/>
+      <stop offset="1" stop-color="#93C5FD" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="24" fill="url(#bg)"/>
+  <g opacity="0.4">
+    <rect x="72" y="58" width="168" height="110" rx="10" stroke="#93C5FD" stroke-width="4"/>
+    <rect x="260" y="92" width="128" height="84" rx="10" stroke="#93C5FD" stroke-width="4"/>
+    <rect x="414" y="64" width="152" height="104" rx="10" stroke="#93C5FD" stroke-width="4"/>
+    <rect x="116" y="190" width="130" height="90" rx="10" stroke="#93C5FD" stroke-width="4"/>
+    <rect x="276" y="202" width="110" height="72" rx="10" stroke="#93C5FD" stroke-width="4"/>
+    <rect x="410" y="186" width="154" height="98" rx="10" stroke="#93C5FD" stroke-width="4"/>
+  </g>
+  <circle cx="356" cy="164" r="112" fill="url(#halo)"/>
+  <path d="M356 96C332.2 96 313 115.2 313 139C313 170 356 228 356 228C356 228 399 170 399 139C399 115.2 379.8 96 356 96Z" fill="#2563EB"/>
+  <circle cx="356" cy="140" r="18" fill="#BFDBFE"/>
+  <rect x="34" y="286" width="244" height="44" rx="10" fill="#FFFFFF" fill-opacity="0.88"/>
+  <text x="54" y="314" fill="#1E3A8A" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="1.5">ADDRESS RESOLUTION</text>
+</svg>

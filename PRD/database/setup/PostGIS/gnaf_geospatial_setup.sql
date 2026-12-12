@@ -105,21 +105,22 @@ WHERE longitude IS NOT NULL
 
 -- Index on ADDRESS_DEFAULT_GEOCODE
 DROP INDEX IF EXISTS idx_address_default_geocode_geom;
-CREATE INDEX idx_address_default_geocode_geom 
-ON address_default_geocode USING GIST(geom);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_address_default_geocode_geom 
+ON gnaf.address_default_geocode USING GIST (geom);
 
 -- Index on ADDRESS_SITE_GEOCODE
-DROP INDEX IF EXISTS idx_address_site_geocode_geom 
-ON address_site_geocode USING GIST(geom);
+DROP INDEX IF EXISTS idx_address_site_geocode_geom;
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_address_site_geocode_geom
+ON gnaf.address_site_geocode USING GIST(geom);
 
 -- Index on custom tables (if they exist)
 DROP INDEX IF EXISTS idx_postcodes_geom;
-CREATE INDEX IF NOT EXISTS idx_postcodes_geom 
-ON postcodes USING GIST(geom);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_postcodes_geom 
+ON gnaf.postcodes USING GIST(geom);
 
 DROP INDEX IF EXISTS idx_addresses_geom;
-CREATE INDEX IF NOT EXISTS idx_addresses_geom 
-ON addresses USING GIST(geom);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_addresses_geom 
+ON gnaf.addresses USING GIST(geom);
 
 -- ============================================
 -- Step 5: Verify Setup

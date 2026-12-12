@@ -136,8 +136,15 @@ function displayAddresses(addresses, total, append = false) {
                         ? parseFloat(addr.distance_km).toFixed(2)
                         : 'N/A';
 
-                    const googleMapsUrl = addr.latitude && addr.longitude
-                        ? `https://www.google.com/maps?q=${parseFloat(addr.latitude).toFixed(6)},${parseFloat(addr.longitude).toFixed(6)}`
+                    const destinationAddress = [
+                        fullAddress,
+                        addr.locality_name,
+                        addr.state_abbreviation,
+                        addr.postcode,
+                        'Australia',
+                    ].filter(Boolean).join(', ');
+                    const routeUrl = currentSchoolRouteOrigin && destinationAddress
+                        ? `/routes?origin=${encodeURIComponent(currentSchoolRouteOrigin)}&destination=${encodeURIComponent(destinationAddress)}`
                         : '';
 
                     const geocodeType = addr.geocode_type_code || 'N/A';
@@ -260,7 +267,7 @@ function displayAddresses(addresses, total, append = false) {
                                     : '<span style="color: #9ca3af;">—</span>'}
                             </td>
                             <td style="white-space: nowrap;">
-                                ${googleMapsUrl ? `<a href="${googleMapsUrl}" target="_blank" class="coords-button" title="View on Google Maps" onclick="event.stopPropagation()">📍 Map</a>` : ''}
+                                ${routeUrl ? `<a href="${routeUrl}" class="coords-button" title="Open route from school to this address" onclick="event.stopPropagation()">📍 Route</a>` : ''}
                             </td>
                         </tr>
                         <!-- Details row (expandable) -->
@@ -322,7 +329,7 @@ function displayAddresses(addresses, total, append = false) {
                         <th>ADDRESS</th>
                         <th>DISTANCE</th>
                         <th>LAST SOLD</th>
-                        <th>ACTIONS</th>
+                        <th>ROUTE</th>
                     </tr>
                 </thead>
                 <tbody id="addressResultsTableBody">

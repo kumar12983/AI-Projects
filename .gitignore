@@ -35,3 +35,13 @@ antigravity-sdk-python-main.zip
 PRD/webapp/query_68_bingara.py
 PRD/webapp/query_34_avondale.py
 PRD/webapp/tests/archive/*
+
+# PRD data exports and downloaded archives
+/PRD/naplan*
+/PRD/catchments*
+/PRD/vic-catchments/*
+/PRD/*.csv
+/PRD/*.json
+/PRD/*.xlsx
+/PRD/*.zip
+/PRD/.myschool-playwright-profile/

@@ -6,6 +6,12 @@
 
 ---
 
+> **Runbook alignment note (single source of truth):**
+> Database + school search deployment sequencing has been consolidated into
+> `database/DEPLOYMENT_DATABASE_SETUP.md`.
+> Use this guide for application/server context, and use the database runbook for
+> source-data import, schema/index setup, and smoke-check SQL.
+
 ## Table of Contents
 
 1. [Overview](#overview)
@@ -845,7 +851,8 @@ The application uses a **two-query approach** to retrieve complete school inform
 
 ### Step 1: Download School Catchment Data
 
-**Source:** NSW Department of Education  
+**Source:** NSW Department of Education: https://data.nsw.gov.au/data/dataset/nsw-education-school-intake-zones-catchment-areas-for-nsw-government-schools
+  
 **Format:** ESRI Shapefile (.shp, .dbf, .prj, .shx)
 
 Place shapefiles in: `workspace/nsw_school_catchments/`
@@ -854,6 +861,13 @@ Expected files:
 - `catchments_primary.shp` (+ .dbf, .prj, .shx)
 - `catchments_secondary.shp` (+ .dbf, .prj, .shx)
 - `catchments_future.shp` (+ .dbf, .prj, .shx)
+
+
+**Source** VIC schools catchment: https://discover.data.vic.gov.au/dataset/victorian-government-school-zones-2026
+
+**Source** School Profile 2025 Data: https://acara.edu.au/contact-us/acara-data-access
+
+School Profile 2025 xlsx and School Location 2025 xlsx are found here
 
 ### Step 2: Install Spatial Libraries
 
@@ -895,7 +909,7 @@ School catchment for Sydney CBD:
 ### Step 5: Test School Search Web Interface
 
 1. Restart Flask app (if not running with debug mode)
-2. Open browser to `http://127.0.0.1:5000/school-search`
+2. Open browser to `http://127.0.0.1:5001/school-search`
 3. Test school autocomplete (type "Fort" - should show Fort St PS)
 4. Select a school and verify:
    - School information displays (name, type, year levels, address count)
@@ -918,6 +932,16 @@ School catchment for Sydney CBD:
 ---
 
 ## Production Deployment
+
+### Canonical Database + School Data Runbook
+
+For production database cutover, school source-data import sequence, and
+verification SQL, use:
+
+- `database/DEPLOYMENT_DATABASE_SETUP.md` (canonical runbook)
+- `database/PRODUCTION_DEPLOYMENT_CHECKLIST.md` (operations checklist aligned to runbook)
+
+This section remains focused on application hosting/runtime deployment.
 
 ### Option 1: Windows Server Deployment
 
@@ -1019,7 +1043,7 @@ server {
     server_name gnaf.yourdomain.com;
 
     location / {
-        proxy_pass http://127.0.0.1:5000;
+        proxy_pass http://127.0.0.1:5001;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -2141,7 +2165,7 @@ pg_dump -U postgres -d gnaf_db -F c -b -v -f $backupFile
 
 ```powershell
 # Test API endpoint
-Invoke-RestMethod -Uri "http://localhost:5000/api/stats"
+Invoke-RestMethod -Uri "http://localhost:5001/api/stats"
 ```
 
 **Monitor database performance:**
@@ -2416,7 +2440,7 @@ New-NetFirewallRule -DisplayName "Flask GNAF" -Direction Inbound -Protocol TCP -
 | Service | Port | Purpose |
 |---------|------|---------|
 | PostgreSQL | 5432 | Database server |
-| Flask (Dev) | 5000 | Web application |
+| Flask (Dev) | 5001 | Web application |
 | NGINX | 80 | HTTP reverse proxy |
 | NGINX SSL | 443 | HTTPS reverse proxy |
 

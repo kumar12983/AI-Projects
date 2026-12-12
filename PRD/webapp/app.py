@@ -17,6 +17,7 @@ from blueprints.schools import schools_bp
 from blueprints.australia_schools import aus_schools_bp
 from blueprints.hazards import hazards_bp
 from blueprints.premium import premium_bp
+from blueprints.routes import routes_bp
 
 # Load environment variables
 load_dotenv()
@@ -74,6 +75,7 @@ app.register_blueprint(schools_bp)
 app.register_blueprint(aus_schools_bp)
 app.register_blueprint(hazards_bp)
 app.register_blueprint(premium_bp)
+app.register_blueprint(routes_bp)
 
 from auth import auth_bp
 app.register_blueprint(auth_bp)

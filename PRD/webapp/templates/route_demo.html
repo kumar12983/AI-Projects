@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Maps Route Calculator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/route-demo.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+    {% include '_navbar.html' %}
+
+    <div class="page-banner route-banner">
+        <div class="page-banner-inner">
+            <p class="page-banner-eyebrow">Google Maps Platform</p>
+            <h1 class="page-banner-heading">Google Maps Route Calculator</h1>
+            <p class="page-banner-sub">Enter starting and destination addresses to calculate a route with the Google Maps Routes API.</p>
+        </div>
+    </div>
+
+    <main class="route-page">
+        <section class="route-panel" aria-labelledby="route-form-title">
+            <p class="route-kicker">Plan a journey</p>
+            <h2 id="route-form-title">Where are you travelling?</h2>
+            <form id="route-form">
+                <label for="origin">Starting address</label>
+                <input
+                    id="origin"
+                    name="origin"
+                    type="search"
+                    placeholder="e.g. 10 Martin Place, Sydney NSW"
+                    autocomplete="street-address"
+                    required
+                    minlength="3"
+                    maxlength="250"
+                >
+
+                <label for="destination">Destination address</label>
+                <input
+                    id="destination"
+                    name="destination"
+                    type="search"
+                    value="Sydney CBD, NSW 2000, Australia"
+                    placeholder="e.g. Sydney CBD, NSW 2000"
+                    autocomplete="street-address"
+                    required
+                    minlength="3"
+                    maxlength="250"
+                >
+
+                <label for="travel-mode">Travel mode</label>
+                <select id="travel-mode" name="travelMode">
+                    <option value="DRIVE">Driving</option>
+                    <option value="WALK">Walking</option>
+                    <option value="BICYCLE">Cycling</option>
+                    <option value="TRANSIT">Public transport</option>
+                </select>
+
+                <button class="btn btn-primary route-submit" type="submit">
+                    <span class="button-label">Calculate route</span>
+                    <span class="button-spinner" aria-hidden="true"></span>
+                </button>
+            </form>
+
+            <div id="route-message" class="route-message" role="status" aria-live="polite"></div>
+
+            <div id="route-results" class="route-results" hidden>
+                <div class="route-result">
+                    <span>Distance</span>
+                    <strong id="route-distance">-</strong>
+                </div>
+                <div class="route-result">
+                    <span>Estimated time</span>
+                    <strong id="route-duration">-</strong>
+                </div>
+                <div class="route-destination">
+                    <span>Destination</span>
+                    <strong id="route-destination">-</strong>
+                </div>
+            </div>
+
+            <section id="transit-breakdown" class="transit-breakdown" hidden aria-labelledby="transit-breakdown-title">
+                <div class="transit-breakdown-heading">
+                    <p class="route-kicker">Journey breakdown</p>
+                    <h3 id="transit-breakdown-title">Public transport itinerary</h3>
+                </div>
+                <ol id="transit-steps" class="transit-steps"></ol>
+            </section>
+        </section>
+
+        <section class="route-map-panel" aria-label="Calculated route map">
+            <div id="route-map"></div>
+            <div id="route-legend" class="route-legend" hidden aria-label="Map route legend">
+                <span><i class="legend-line legend-walking"></i> Walking</span>
+                <span><i class="legend-line legend-transit"></i> Public transport</span>
+            </div>
+            <div class="map-empty" id="map-empty">
+                <div class="map-empty-icon" aria-hidden="true"><span>A</span></div>
+                <strong>Your route will appear here</strong>
+                <span>Enter starting and destination addresses to begin.</span>
+            </div>
+            <div class="map-attribution-note">Route geometry calculated by Google Maps Routes API.</div>
+        </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="{{ url_for('static', filename='js/route-demo.js') }}"></script>
+</body>
+</html>

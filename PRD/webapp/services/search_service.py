@@ -32,7 +32,12 @@ def search_suburbs_by_postcode(conn, postcode: str) -> list:
         return cur.fetchall()
 
 
+def _normalize_search_text(value: str) -> str:
+    return " ".join((value or "").strip().split())
+
+
 def search_postcodes_by_suburb(conn, suburb: str) -> list:
+    suburb_query = _normalize_search_text(suburb)
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -42,16 +47,18 @@ def search_postcodes_by_suburb(conn, suburb: str) -> list:
                 state_name    AS state,
                 0             AS address_count
             FROM gnaf.suburb_postcode
-            WHERE UPPER(locality_name) LIKE UPPER(%s)
+            WHERE UPPER(TRIM(REGEXP_REPLACE(locality_name, '\s+', ' ', 'g')))
+                  LIKE UPPER(%s)
             ORDER BY locality_name, postcode
             LIMIT 50
             """,
-            ('%' + suburb + '%',),
+            ('%' + suburb_query + '%',),
         )
         return cur.fetchall()
 
 
 def autocomplete_suburbs(conn, query: str) -> list:
+    normalized_query = _normalize_search_text(query)
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -60,11 +67,12 @@ def autocomplete_suburbs(conn, query: str) -> list:
                 postcode,
                 state_name    AS state
             FROM gnaf.suburb_postcode
-            WHERE UPPER(locality_name) LIKE UPPER(%s)
+            WHERE UPPER(TRIM(REGEXP_REPLACE(locality_name, '\s+', ' ', 'g')))
+                  LIKE UPPER(%s)
             ORDER BY locality_name
             LIMIT 20
             """,
-            (query + '%',),
+            (normalized_query + '%',),
         )
         return cur.fetchall()
 

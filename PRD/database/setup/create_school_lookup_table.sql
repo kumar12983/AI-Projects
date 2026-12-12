@@ -75,7 +75,7 @@ Extracts school abbreviations (PS, HS, etc.) and matches with profile informatio
 -- school data fix for heights public school (type: primary)
 with school_id_fix_heights as (
 select pf.school_name, c.school_name as catchment_school_name, c.school_id, pf.school_type 
-from school_type_lookup pf 
+from gnaf.school_type_lookup pf 
 inner join gnaf.school_catchments c on split_part(c.school_name , ' ', 1) = split_part(pf.school_name,' ', 1) and split_part(c.school_name, ' ', 2) = 'Hts' 
 and split_part(pf.school_name, ' ', 2) = 'Heights'  and split_part(c.school_name, ' ', 3) = 'PS'
 WHERE  split_part(pf.school_name, ' ', 2) = 'Heights' and pf.school_type = 'Primary'

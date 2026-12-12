@@ -25,6 +25,7 @@ import argparse
 from pathlib import Path
 from datetime import datetime
 from dotenv import load_dotenv
+import re
 
 # Load environment (try both paths)
 load_dotenv(Path(__file__).parent.parent / 'webapp' / '.env')
@@ -40,61 +41,57 @@ DB_PASSWORD = os.getenv('DB_PASSWORD', '')
 connection_string = f'postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}'
 
 # Victoria data location
-VIC_DATA_DIR = Path(r'C:\Users\kumar\Documents\workspace\dv371_DataVic_School_Zones_2024')
+# Supports override via env var VIC_DATA_DIR; defaults to PRD/vic-catchments.
+VIC_DATA_DIR = Path(
+    os.getenv(
+        'VIC_DATA_DIR',
+        str(Path(__file__).resolve().parent.parent / 'vic-catchments')
+    )
+)
 
-# File mappings with metadata
-VIC_FILES = {
-    'Primary_Integrated_2024.geojson': {
-        'school_type': 'PRIMARY',
-        'description': 'Primary schools (Prep-Year 6)',
-        'priority': 1
-    },
-    'Secondary_Integrated_Year7_2024.geojson': {
-        'school_type': 'SECONDARY',
-        'description': 'Secondary schools - Year 7 catchments',
-        'priority': 2
-    },
-    'Secondary_Integrated_Year8_2024.geojson': {
-        'school_type': 'SECONDARY',
-        'description': 'Secondary schools - Year 8 catchments',
-        'priority': 3
-    },
-    'Secondary_Integrated_Year9_2024.geojson': {
-        'school_type': 'SECONDARY',
-        'description': 'Secondary schools - Year 9 catchments',
-        'priority': 4
-    },
-    'Secondary_Integrated_Year10_2024.geojson': {
-        'school_type': 'SECONDARY',
-        'description': 'Secondary schools - Year 10 catchments',
-        'priority': 5
-    },
-    'Secondary_Integrated_Year11_2024.geojson': {
-        'school_type': 'SECONDARY',
-        'description': 'Secondary schools - Year 11 catchments',
-        'priority': 6
-    },
-    'Secondary_Integrated_Year12_2024.geojson': {
-        'school_type': 'SECONDARY',
-        'description': 'Secondary schools - Year 12 catchments',
-        'priority': 7
-    },
-    'Standalone_juniorsec_2024.geojson': {
-        'school_type': 'JUNIOR_SECONDARY',
-        'description': 'Standalone junior secondary schools',
-        'priority': 8
-    },
-    'Standalone_seniorsec_2024.geojson': {
-        'school_type': 'SENIOR_SECONDARY',
-        'description': 'Standalone senior secondary schools',
-        'priority': 9
-    },
-    'Standalone_singlesex_2024.geojson': {
-        'school_type': 'SINGLE_SEX',
-        'description': 'Single-sex schools',
-        'priority': 10
-    }
-}
+
+def discover_vic_files(data_dir: Path):
+    """Discover Victoria GeoJSON files and infer school type + load priority."""
+    discovered = []
+    for file_path in sorted(data_dir.glob('*.geojson')):
+        filename = file_path.name
+        lower = filename.lower()
+
+        school_type = None
+        priority = 99
+        description = 'Victoria catchment file'
+
+        if lower.startswith('primary_integrated_'):
+            school_type = 'PRIMARY'
+            priority = 1
+            description = 'Primary schools (Prep-Year 6)'
+        elif lower.startswith('secondary_integrated_year'):
+            school_type = 'SECONDARY'
+            yr_match = re.search(r'year(\d+)', lower)
+            year_num = int(yr_match.group(1)) if yr_match else 99
+            priority = 10 + year_num
+            description = f'Secondary schools - Year {year_num} catchments'
+        elif 'juniorsec' in lower:
+            school_type = 'JUNIOR_SECONDARY'
+            priority = 30
+            description = 'Standalone junior secondary schools'
+        elif 'seniorsec' in lower:
+            school_type = 'SENIOR_SECONDARY'
+            priority = 31
+            description = 'Standalone senior secondary schools'
+        elif 'singlesex' in lower:
+            school_type = 'SINGLE_SEX'
+            priority = 32
+            description = 'Single-sex schools'
+
+        if school_type:
+            discovered.append((file_path, {
+                'school_type': school_type,
+                'description': description,
+                'priority': priority
+            }))
+
+    return sorted(discovered, key=lambda x: x[1]['priority'])
 
 
 def map_year_levels(year_level_code):
@@ -353,7 +350,7 @@ def load_victoria_file(file_path, school_type, engine, dry_run=False):
                 'campus_name': row['Campus_Name'],
                 'school_type': school_type,
                 'state': 'VIC',
-                'boundary_year': int(row.get('Boundary_Year', 2024)),
+                'boundary_year': int(row.get('Boundary_Year', 2026)),
                 **year_flags,
                 'year_level_code': str(row.get('Year_Level', '')),
                 'entity_code': int(row['ENTITY_CODE']),
@@ -512,10 +509,21 @@ def main():
     # Check data directory
     if not VIC_DATA_DIR.exists():
         print(f"\n✗ Data directory not found: {VIC_DATA_DIR}")
-        print("  Please update VIC_DATA_DIR in the script")
+        print("  Set VIC_DATA_DIR env var or create PRD/vic-catchments")
         return 1
     
     print(f"\nData directory: {VIC_DATA_DIR}")
+
+    # Discover loadable files
+    vic_files = discover_vic_files(VIC_DATA_DIR)
+    if not vic_files:
+        print("\n✗ No supported Victoria GeoJSON files found.")
+        print("  Expected names like Primary_Integrated_*.geojson or Secondary_Integrated_Year*.geojson")
+        return 1
+
+    print(f"✓ Discovered {len(vic_files)} Victoria GeoJSON files")
+    for file_path, config in vic_files:
+        print(f"  - {file_path.name} [{config['school_type']}]")
     
     # Create engine
     try:
@@ -548,19 +556,7 @@ def main():
     total_loaded = 0
     files_loaded = 0
     
-    # Sort files by priority
-    sorted_files = sorted(
-        VIC_FILES.items(),
-        key=lambda x: x[1]['priority']
-    )
-    
-    for filename, config in sorted_files:
-        file_path = VIC_DATA_DIR / filename
-        
-        if not file_path.exists():
-            print(f"\n⚠ File not found: {filename}")
-            continue
-        
+    for file_path, config in vic_files:
         try:
             count = load_victoria_file(
                 file_path,
@@ -593,10 +589,15 @@ def main():
         print("MIGRATION COMPLETE")
         print(f"  Files loaded: {files_loaded}")
         print(f"  Total records loaded: {total_loaded:,}")
-        print("\n✓ Victoria school catchment data successfully loaded!")
+        if total_loaded > 0:
+            print("\n✓ Victoria school catchment data successfully loaded!")
+        else:
+            print("\n✗ No Victoria records were loaded. Check errors above.")
     print("=" * 70)
     
-    return 0
+    if args.dry_run or total_loaded > 0:
+        return 0
+    return 1
 
 
 if __name__ == '__main__':

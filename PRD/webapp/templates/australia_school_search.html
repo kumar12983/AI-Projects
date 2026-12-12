@@ -53,6 +53,97 @@
             background: #1e40af;
             box-shadow: 0 4px 12px rgba(30, 58, 138, 0.3);
         }
+
+        .naplan-results {
+            margin-top: 1.75rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--gray-200);
+        }
+
+        .naplan-results-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .naplan-results-header h3 {
+            margin: 0;
+            font-size: 1.125rem;
+            color: var(--text-primary);
+        }
+
+        .naplan-results-note {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .naplan-year-block + .naplan-year-block {
+            margin-top: 1.25rem;
+        }
+
+        .naplan-year-heading {
+            margin: 0 0 0.5rem;
+            color: var(--primary-color);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .naplan-table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--gray-200);
+            border-radius: 8px;
+        }
+
+        .naplan-table {
+            width: 100%;
+            min-width: 620px;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .naplan-table th,
+        .naplan-table td {
+            padding: 0.7rem 0.85rem;
+            border-bottom: 1px solid var(--gray-200);
+            text-align: right;
+            font-size: 0.875rem;
+        }
+
+        .naplan-table th {
+            background: var(--gray-50);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .naplan-table th:first-child,
+        .naplan-table td:first-child {
+            text-align: left;
+        }
+
+        .naplan-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .naplan-score {
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        .naplan-source-link {
+            display: inline-block;
+            margin-top: 0.65rem;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .naplan-source-link:hover {
+            color: var(--primary-color);
+        }
     </style>
 </head>
 
@@ -163,17 +254,16 @@
                             <span style="color: white;">View School Profile</span>
                         </a>
                     </div>
-                    <div class="detail-item" id="naplanScores-container" style="display: none;">
-                        <span class="detail-label">NAPLAN Scores:</span>
-                        <a id="naplanScores" href="#" target="_blank" class="school-url-link">
+                    <div class="detail-item" id="schoolRoute-container" style="display: none;">
+                        <span class="detail-label">Route:</span>
+                        <a id="schoolRoute" href="#" class="school-url-link">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"
                                 style="display: inline; margin-right: 6px; vertical-align: middle;">
-                                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"></path>
-                                <path d="M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-                                <path d="M9 12h6"></path>
-                                <path d="M9 16h6"></path>
+                                <circle cx="6" cy="6" r="2"></circle>
+                                <circle cx="18" cy="18" r="2"></circle>
+                                <path d="M8 6h6a2 2 0 0 1 2 2v8"></path>
                             </svg>
-                            <span style="color: white;">NAPLAN Scores</span>
+                            <span style="color: white;">Route</span>
                         </a>
                     </div>
                     <div class="detail-item" id="icsea-container" style="display: none;">
@@ -185,6 +275,22 @@
                         <span id="icsea-percentile">-</span>
                     </div>
                 </div>
+
+                <section id="naplanScores-container" class="naplan-results" style="display: none;"
+                    aria-labelledby="naplan-results-title">
+                    <div class="naplan-results-header">
+                        <div>
+                            <span class="detail-label">Academic results</span>
+                            <h3 id="naplan-results-title">NAPLAN scores</h3>
+                        </div>
+                        <span class="naplan-results-note">School average</span>
+                    </div>
+                    <div id="naplanResultsByYear"></div>
+                    <a id="naplanScoresSource" href="#" target="_blank" rel="noopener noreferrer"
+                        class="naplan-source-link">
+                        Source: ACARA My School
+                    </a>
+                </section>
 
                 <!-- Catchment Zone Button (conditionally shown) -->
                 <div id="catchmentButtonContainer" style="display: none;">
