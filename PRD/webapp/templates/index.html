@@ -17,12 +17,9 @@
         <canvas id="hero-canvas" aria-hidden="true"></canvas>
         <div class="hero-inner">
             <p class="hero-eyebrow">Australian Property Intelligence</p>
-            <h1 class="hero-heading">Data that reveals<br><em>every address.</em></h1>
-            <p class="hero-sub">Search 14 million Australian properties, suburbs, postcodes, and school catchment zones — powered by the national GNAF database.</p>
-            <div class="hero-ctas">
-                <a href="/search" class="hero-cta-primary">Search Suburbs &amp; Postcodes</a>
-                <a href="/address-lookup" class="hero-cta-secondary">Lookup an Address</a>
-            </div>
+            <h1 class="hero-heading">Property intelligence for<br><em>every Australian address.</em></h1>
+            <p class="hero-sub">One platform for suburb discovery, exact address resolution, school catchment analysis, and route planning. Powered by the national GNAF dataset.</p>
+            <p class="hero-note">Each feature now has its own dedicated hero section below.</p>
         </div>
     </section>
 
@@ -48,32 +45,71 @@
         </div>
     </div>
 
-    <!-- ── Research tools ── -->
-    <div class="page-section">
-        <p class="section-eyebrow">Research Tools</p>
-        <h2 class="section-heading">What would you like to look up?</h2>
-        <p class="section-lead">Access the complete national address file. Search by suburb, postcode, street address, or school zone — all from a single platform.</p>
+    <!-- ── Feature heroes ── -->
+    <div class="page-section feature-flow-section">
+        <p class="section-eyebrow">Features</p>
+        <h2 class="section-heading">Explore each capability in a dedicated hero section</h2>
+        <p class="section-lead">A continuous, story-like flow from one feature to the next.</p>
 
-        <div class="tool-cards">
-            <a href="/search" class="tool-card">
-                <span class="tool-card-tag">Locality</span>
-                <h3>Suburb &amp; Postcode Search</h3>
-                <p>Find all suburbs within a postcode, or look up the postcode for any suburb across every Australian state and territory.</p>
-                <span class="tool-card-link">Search suburbs <span class="arrow">→</span></span>
+        <div class="feature-hero-stack">
+            <a href="/search" class="feature-hero">
+                <div class="feature-hero-content">
+                    <span class="feature-pill">Locality Intelligence</span>
+                    <h3>Suburb &amp; Postcode Discovery</h3>
+                    <p>Explore suburbs by postcode and validate postcodes by suburb across all Australian states and territories.</p>
+                    <p class="feature-benefit">Benefit: Find high-fit locations faster for buying, renting, and research with less manual postcode cross-checking.</p>
+                    <span class="feature-link">Explore suburb data <span class="arrow">→</span></span>
+                </div>
+                <div class="feature-hero-visual">
+                    <img class="feature-hero-image" src="{{ url_for('static', filename='images/feature-suburb.svg') }}" alt="Map illustration for suburb and postcode discovery">
+                    <span>National coverage</span>
+                    <strong>8 states &amp; territories</strong>
+                </div>
             </a>
 
-            <a href="/address-lookup" class="tool-card">
-                <span class="tool-card-tag">Address</span>
-                <h3>Address Lookup</h3>
-                <p>Resolve a full Australian street address with autocomplete, coordinates, locality details, and state classification.</p>
-                <span class="tool-card-link">Lookup address <span class="arrow">→</span></span>
+            <a href="/address-lookup" class="feature-hero">
+                <div class="feature-hero-content">
+                    <span class="feature-pill">Address Intelligence</span>
+                    <h3>Precision Address Lookup</h3>
+                    <p>Resolve full Australian addresses with autocomplete, coordinates, locality details, and state metadata.</p>
+                    <p class="feature-benefit">Benefit: Reduce address errors and speed up workflows with trusted, normalized address intelligence in one lookup.</p>
+                    <span class="feature-link">Go to address lookup <span class="arrow">→</span></span>
+                </div>
+                <div class="feature-hero-visual">
+                    <img class="feature-hero-image" src="{{ url_for('static', filename='images/feature-address.svg') }}" alt="Address pin illustration for precision address lookup">
+                    <span>Reference source</span>
+                    <strong>GNAF-backed records</strong>
+                </div>
             </a>
 
-            <a href="/australia-school-search" class="tool-card">
-                <span class="tool-card-tag">Education</span>
-                <h3>School Catchment Search</h3>
-                <p>Search schools by name or location and visualise the 5 km catchment zone on an interactive map.</p>
-                <span class="tool-card-link">Search schools <span class="arrow">→</span></span>
+            <a href="/australia-school-search" class="feature-hero">
+                <div class="feature-hero-content">
+                    <span class="feature-pill">Education Intelligence</span>
+                    <h3>School &amp; Catchment Search</h3>
+                    <p>Find schools and map 5 km catchment zones to support family, investment, and suburb research decisions.</p>
+                    <p class="feature-benefit">Benefit: Compare schooling options clearly and make location decisions with catchment context, not guesswork.</p>
+                    <span class="feature-link">Explore school zones <span class="arrow">→</span></span>
+                </div>
+                <div class="feature-hero-visual">
+                    <img class="feature-hero-image" src="{{ url_for('static', filename='images/feature-school.svg') }}" alt="School catchment illustration for school and catchment search">
+                    <span>Spatial context</span>
+                    <strong>Interactive catchment map</strong>
+                </div>
+            </a>
+
+            <a href="/route-demo" class="feature-hero">
+                <div class="feature-hero-content">
+                    <span class="feature-pill">Mobility Intelligence</span>
+                    <h3>Route Planning to Sydney CBD</h3>
+                    <p>Calculate driving, walking, cycling, and public transport routes from any Australian address to Sydney CBD.</p>
+                    <p class="feature-benefit">Benefit: Evaluate commute quality quickly to shortlist suburbs that balance lifestyle, transport, and access.</p>
+                    <span class="feature-link">Plan a route <span class="arrow">→</span></span>
+                </div>
+                <div class="feature-hero-visual">
+                    <img class="feature-hero-image" src="{{ url_for('static', filename='images/feature-route.svg') }}" alt="Route planning illustration for commute and transport modes">
+                    <span>Multi-mode routing</span>
+                    <strong>Drive, transit, walk, cycle</strong>
+                </div>
             </a>
         </div>
     </div>

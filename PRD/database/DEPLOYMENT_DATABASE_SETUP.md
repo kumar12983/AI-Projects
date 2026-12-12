@@ -1,5 +1,123 @@
 # Database Deployment Guide for Australia School Search App
 
+> **Canonical runbook** for database + school search data setup.
+> This document is the single source of truth for deployment sequencing.
+> Related docs should reference this runbook:
+> - `MD/DEPLOYMENT_GUIDE.md` (application/server deployment context)
+> - `database/PRODUCTION_DEPLOYMENT_CHECKLIST.md` (operations checklist)
+
+## End-to-End Deployment Runbook (Single Flow)
+
+Use this order for a fresh environment or a full refresh:
+
+1. **Pre-requisites**
+2. **Application setup (Python env + config)**
+3. **Source data acquisition (websites + files)**
+4. **Database setup + school data import**
+5. **Performance optimization setup**
+6. **Smoke checks + production cutover**
+
+---
+
+### 1) Pre-requisites
+
+- PostgreSQL 12+ (16 recommended)
+- PostGIS installed on the PostgreSQL host
+- Python 3.10+ (3.11+ recommended)
+- `psql` CLI access
+- Deployment user with table-owner/superuser privileges for DDL/index creation
+
+---
+
+### 2) Application Setup
+
+```bash
+# from PRD/
+python3 -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r webapp/requirements.txt
+```
+
+Create/update `.env` (project root) with:
+
+```bash
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=gnaf_db
+DB_USER=<db_user>
+DB_PASSWORD=<db_password>
+```
+
+---
+
+### 3) Source Data Locations and Extracts
+
+| Data set | Source website | Extract/file used in this repo |
+|---|---|---|
+| G-NAF core address data | https://data.gov.au/ | Imported into `gnaf.*` base tables |
+| School profile data | School profile provider export workflow (project-specific) | `School Profile 2025.xlsx` |
+| School location data | School location provider export workflow (project-specific) | `School Location 2025.xlsx` |
+| NSW catchment boundaries (optional state data) | NSW education/open-data sources used by project scripts | Loaded to `public.school_catchments_*` then `gnaf.school_catchments` |
+| VIC catchment boundaries (optional state data) | VIC education/open-data sources used by project scripts | Loaded via VIC migration/load scripts |
+
+Place source Excel files in project root (`PRD/`):
+- `School Profile 2025.xlsx`
+- `School Location 2025.xlsx`
+
+---
+
+### 4) Database Setup and Run Sequence
+
+#### 4.1 Base DB + geospatial capability
+
+```bash
+createdb gnaf_db
+psql gnaf_db -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+psql gnaf_db -f PRD/database/setup/setup_gnaf_database.sql
+psql gnaf_db -f PRD/database/setup/PostGIS/gnaf_geospatial_setup.sql
+```
+
+#### 4.2 School data import and derived tables
+
+```bash
+cd PRD
+python3 scripts/setup_school_profile_2025.py
+python3 scripts/import_school_profile_2025.py
+python3 scripts/import_school_location.py
+
+# school lookup + geometry
+psql gnaf_db -c "SET search_path TO gnaf, public;" -f PRD/database/setup/create_school_lookup_table.sql
+psql gnaf_db -f PRD/database/setup/create_school_geometry.sql
+```
+
+---
+
+### 5) Performance Optimization Setup
+
+```bash
+psql gnaf_db -f PRD/database/setup/performance_optimization_indexes.sql
+```
+
+Important:
+- Ensure `gnaf.address_default_geocode.geom` exists before running index creation.
+- Ensure `gnaf.school_geometry` exists before school-geometry index statements.
+- Run index DDL as owner/superuser if permission errors occur.
+
+---
+
+### 6) Smoke Checks and Cutover
+
+Run SQL checks from **Verification (Smoke Checks)** and then app checks:
+
+```bash
+cd PRD/webapp
+python3 tests/test_app.py
+```
+
+Use `database/PRODUCTION_DEPLOYMENT_CHECKLIST.md` for operational sign-off.
+
+---
+
 ## Critical Database Setup Considerations
 
 ### 1. **PostGIS Extension (REQUIRED)**
@@ -247,6 +365,130 @@ DB_PORT=5432
 
 ---
 
+## School Data Setup Sequence (Source Data → Scripts → Additional Setup)
+
+Use this sequence when setting up or refreshing school search data.
+
+### Source Data Files
+
+Place these source files in the PRD project root:
+
+- `School Profile 2025.xlsx`
+- `School Location 2025.xlsx`
+
+### Prerequisites
+
+- PostGIS extension is installed and enabled (`CREATE EXTENSION IF NOT EXISTS postgis;`)
+- Base GNAF tables exist in schema `gnaf`
+- Run table/index DDL as the table owner (or superuser)
+  - Example: creating indexes on `gnaf.address_default_geocode` requires owner privileges
+
+### Ordered Steps
+
+#### 1) Create school profile table
+```bash
+cd PRD
+python3 scripts/setup_school_profile_2025.py
+```
+
+#### 2) Import School Profile 2025
+```bash
+cd PRD
+python3 scripts/import_school_profile_2025.py
+```
+
+#### 3) Import School Location 2025 and update profile coordinates
+This script:
+- creates `gnaf.school_location`
+- imports `School Location 2025.xlsx`
+- updates `gnaf.school_profile_2025.latitude/longitude`
+```bash
+cd PRD
+python3 scripts/import_school_location.py
+```
+
+#### 4) Build school lookup table used by school search
+```bash
+psql -d gnaf_db -c "SET search_path TO gnaf, public;" \
+  -f PRD/database/setup/create_school_lookup_table.sql
+```
+
+#### 5) Build school geometry table (required before school geometry indexes)
+```bash
+psql -d gnaf_db -f PRD/database/setup/create_school_geometry.sql
+```
+
+#### 6) Ensure address geospatial columns exist before performance index script
+If `gnaf.address_default_geocode.geom` is missing, run:
+```bash
+psql -d gnaf_db -f PRD/database/setup/PostGIS/gnaf_geospatial_setup.sql
+```
+
+#### 7) Run performance optimization indexes
+```bash
+psql -d gnaf_db -f PRD/database/setup/performance_optimization_indexes.sql
+```
+
+> Note: this script references `gnaf.school_geometry`. Run Step 5 first.
+
+### Verification (Smoke Checks)
+
+```sql
+-- Row counts
+SELECT COUNT(*) AS profile_rows, COUNT(latitude) AS profile_with_coords
+FROM gnaf.school_profile_2025;
+
+SELECT COUNT(*) AS location_rows, COUNT(latitude) AS location_with_coords
+FROM gnaf.school_location;
+
+SELECT COUNT(*) AS lookup_rows, COUNT(DISTINCT school_id) AS lookup_unique_schools
+FROM gnaf.school_type_lookup;
+
+-- Required table existence
+SELECT tablename
+FROM pg_tables
+WHERE schemaname = 'gnaf'
+  AND tablename IN ('school_profile_2025','school_location','school_type_lookup','school_geometry')
+ORDER BY tablename;
+```
+
+Optional application smoke checks:
+```bash
+cd PRD/webapp
+python3 tests/test_app.py
+```
+
+---
+
+## Production Cutover Checklist (Runbook-Aligned)
+
+Use this checklist for production deployment/change windows.
+
+### Before Change Window
+- [ ] Run this runbook end-to-end on staging
+- [ ] Confirm PostGIS installed and enabled
+- [ ] Confirm source files available (`School Profile 2025.xlsx`, `School Location 2025.xlsx`)
+- [ ] Confirm DB user has required ownership/DDL privileges
+- [ ] Take external backups (`pg_dump` full DB + key school tables)
+
+### During Change Window
+- [ ] Run ordered setup steps from **School Data Setup Sequence**
+- [ ] Run geospatial setup if `gnaf.address_default_geocode.geom` is missing
+- [ ] Run `performance_optimization_indexes.sql` as owner/superuser
+- [ ] Verify `school_geometry` exists before school geometry index steps
+
+### Validation Before Sign-off
+- [ ] Execute SQL smoke checks in **Verification (Smoke Checks)**
+- [ ] Validate key API/database smoke tests
+- [ ] Confirm no critical errors in app/database logs
+
+### Rollback Readiness
+- [ ] Have restore command ready for latest backup
+- [ ] Have table-level restore for `gnaf.school_catchments` and school setup artifacts
+- [ ] Define rollback decision owner and decision window
+
+---
+
 ## Quick Start for New Deployment
 
 ```bash
@@ -262,10 +504,20 @@ psql gnaf_db < PRD/database/setup/setup_gnaf_database.sql
 # 4. Create geom columns and populate
 psql gnaf_db < PRD/database/setup/PostGIS/gnaf_geospatial_setup.sql
 
-# 5. Create CRITICAL performance indexes
+# 5. Load school source datasets
+cd PRD
+python3 scripts/setup_school_profile_2025.py
+python3 scripts/import_school_profile_2025.py
+python3 scripts/import_school_location.py
+
+# 6. Build school lookup + geometry tables
+psql gnaf_db -c "SET search_path TO gnaf, public;" -f PRD/database/setup/create_school_lookup_table.sql
+psql gnaf_db -f PRD/database/setup/create_school_geometry.sql
+
+# 7. Create CRITICAL performance indexes
 psql gnaf_db < PRD/database/setup/performance_optimization_indexes.sql
 
-# 6. Verify performance
+# 8. Verify performance
 psql gnaf_db -c "SELECT COUNT(*) FROM gnaf.address_default_geocode WHERE geom IS NOT NULL;"
 ```
 

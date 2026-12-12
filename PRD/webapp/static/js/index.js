@@ -16,13 +16,13 @@ function countUp(el, target, duration) {
 
 /* ── Scroll-reveal: add .reveal class via JS (graceful degradation without JS) ── */
 (function () {
-    /* Targets: section labels, tool cards, coverage metrics, state buttons */
+    /* Targets: section labels, feature heroes, coverage metrics, state buttons */
     document.querySelectorAll(
         '.section-eyebrow, .section-heading, .section-lead, .coverage-metric'
     ).forEach(function (el) { el.classList.add('reveal'); });
 
-    /* Stagger tool cards */
-    document.querySelectorAll('.tool-card').forEach(function (el, i) {
+    /* Stagger feature hero cards */
+    document.querySelectorAll('.feature-hero').forEach(function (el, i) {
         el.classList.add('reveal');
         el.style.transitionDelay = (i * 0.1) + 's';
     });
@@ -132,7 +132,7 @@ async function openStateModal(state) {
                         <thead><tr><th>Suburb</th><th>Postcode</th></tr></thead>
                         <tbody>
                             ${data.suburbs.map(s => `
-                                <tr class="clickable-row" data-suburb="${s.suburb}" data-postcode="${s.postcode}">
+                                <tr class="clickable-row" data-suburb="${s.suburb}" data-postcode="${s.postcode}" data-state="${s.state || ''}">
                                     <td>${s.suburb}</td>
                                     <td>${s.postcode}</td>
                                 </tr>
@@ -161,7 +161,13 @@ async function openStateModal(state) {
 
             rows.forEach(row => {
                 row.addEventListener('click', () => {
-                    window.location.href = `/address-lookup?suburb=${encodeURIComponent(row.dataset.suburb)}&postcode=${encodeURIComponent(row.dataset.postcode)}&auto=true`;
+                    const params = new URLSearchParams({
+                        suburb: row.dataset.suburb,
+                        postcode: row.dataset.postcode,
+                        auto: 'true'
+                    });
+                    if (row.dataset.state) params.set('state', row.dataset.state);
+                    window.location.assign(`/address-lookup?${params.toString()}`);
                 });
             });
 

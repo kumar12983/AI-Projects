@@ -5,7 +5,7 @@ Tests API endpoints and database connectivity
 import requests
 import json
 
-BASE_URL = "http://localhost:5000"
+BASE_URL = "http://localhost:5001"
 
 def test_endpoint(endpoint, description):
     """Test a single endpoint"""

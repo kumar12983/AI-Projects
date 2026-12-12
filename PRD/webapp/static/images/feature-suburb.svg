@@ -1,0 +1,38 @@
+<svg width="640" height="360" viewBox="0 0 640 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ECFEFF"/>
+      <stop offset="0.5" stop-color="#DBEAFE"/>
+      <stop offset="1" stop-color="#E0E7FF"/>
+    </linearGradient>
+    <linearGradient id="line" x1="120" y1="80" x2="500" y2="280" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0EA5E9"/>
+      <stop offset="1" stop-color="#4338CA"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="24" fill="url(#bg)"/>
+  <g opacity="0.45" stroke="#FFFFFF">
+    <path d="M80 0V360"/>
+    <path d="M160 0V360"/>
+    <path d="M240 0V360"/>
+    <path d="M320 0V360"/>
+    <path d="M400 0V360"/>
+    <path d="M480 0V360"/>
+    <path d="M560 0V360"/>
+    <path d="M0 72H640"/>
+    <path d="M0 144H640"/>
+    <path d="M0 216H640"/>
+    <path d="M0 288H640"/>
+  </g>
+  <path d="M118 250L220 198L296 225L382 164L456 188L534 132" stroke="url(#line)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#1D4ED8">
+    <circle cx="118" cy="250" r="10"/>
+    <circle cx="220" cy="198" r="10"/>
+    <circle cx="296" cy="225" r="10"/>
+    <circle cx="382" cy="164" r="10"/>
+    <circle cx="456" cy="188" r="10"/>
+    <circle cx="534" cy="132" r="10"/>
+  </g>
+  <rect x="36" y="286" width="216" height="44" rx="10" fill="#FFFFFF" fill-opacity="0.85"/>
+  <text x="54" y="314" fill="#1E3A8A" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="1.5">SUBURB + POSTCODE</text>
+</svg>

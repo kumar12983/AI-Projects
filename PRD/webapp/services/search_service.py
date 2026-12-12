@@ -32,7 +32,12 @@ def search_suburbs_by_postcode(conn, postcode: str) -> list:
         return cur.fetchall()
 
 
+def _normalize_search_text(value: str) -> str:
+    return " ".join((value or "").strip().split())
+
+
 def search_postcodes_by_suburb(conn, suburb: str) -> list:
+    suburb_query = _normalize_search_text(suburb)
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -42,16 +47,18 @@ def search_postcodes_by_suburb(conn, suburb: str) -> list:
                 state_name    AS state,
                 0             AS address_count
             FROM gnaf.suburb_postcode
-            WHERE UPPER(locality_name) LIKE UPPER(%s)
+            WHERE UPPER(TRIM(REGEXP_REPLACE(locality_name, '\s+', ' ', 'g')))
+                  LIKE UPPER(%s)
             ORDER BY locality_name, postcode
             LIMIT 50
             """,
-            ('%' + suburb + '%',),
+            ('%' + suburb_query + '%',),
         )
         return cur.fetchall()
 
 
 def autocomplete_suburbs(conn, query: str) -> list:
+    normalized_query = _normalize_search_text(query)
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -60,11 +67,12 @@ def autocomplete_suburbs(conn, query: str) -> list:
                 postcode,
                 state_name    AS state
             FROM gnaf.suburb_postcode
-            WHERE UPPER(locality_name) LIKE UPPER(%s)
+            WHERE UPPER(TRIM(REGEXP_REPLACE(locality_name, '\s+', ' ', 'g')))
+                  LIKE UPPER(%s)
             ORDER BY locality_name
             LIMIT 20
             """,
-            (query + '%',),
+            (normalized_query + '%',),
         )
         return cur.fetchall()
 
@@ -118,7 +126,7 @@ def autocomplete_full_address(conn, query: str, state: str = '') -> list:
             )
             exec_params.extend([int(num_suffix.group(1)), num_suffix.group(2)])
         elif len(token) >= 3:
-            where_parts.append("full_address LIKE %s")
+            where_parts.append("full_address ILIKE %s")
             exec_params.append('%' + token + '%')
             has_text_anchor = True
 
@@ -132,7 +140,7 @@ def autocomplete_full_address(conn, query: str, state: str = '') -> list:
 
     state_filter = ''
     if state:
-        state_filter = 'AND state = %s'
+        state_filter = 'AND UPPER(state) = UPPER(%s)'
         exec_params.append(state)
         has_text_anchor = True
 
@@ -314,9 +322,10 @@ def get_suburbs_by_state(conn, state: str) -> list:
                 postcode,
                 state_name    AS state
             FROM gnaf.suburb_postcode
-            WHERE state_name = %s
+            WHERE UPPER(state_name) = UPPER(%s)
+               OR UPPER(state_abbreviation) = UPPER(%s)
             ORDER BY locality_name, postcode
             """,
-            (state,),
+            (state, state),
         )
         return cur.fetchall()

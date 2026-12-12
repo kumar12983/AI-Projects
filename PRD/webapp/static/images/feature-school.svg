@@ -1,0 +1,22 @@
+<svg width="640" height="360" viewBox="0 0 640 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ECFDF5"/>
+      <stop offset="0.5" stop-color="#D1FAE5"/>
+      <stop offset="1" stop-color="#DBEAFE"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="24" fill="url(#bg)"/>
+  <circle cx="320" cy="176" r="118" fill="#34D399" fill-opacity="0.18"/>
+  <circle cx="320" cy="176" r="86" fill="#10B981" fill-opacity="0.18"/>
+  <circle cx="320" cy="176" r="54" fill="#059669" fill-opacity="0.2"/>
+  <rect x="266" y="146" width="108" height="92" rx="8" fill="#FFFFFF" stroke="#10B981" stroke-width="4"/>
+  <path d="M248 154L320 112L392 154" stroke="#2563EB" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M280 176H302V198H280V176Z" fill="#DBEAFE"/>
+  <path d="M338 176H360V198H338V176Z" fill="#DBEAFE"/>
+  <path d="M304 204H336V238H304V204Z" fill="#93C5FD"/>
+  <path d="M140 230L200 204L260 230" stroke="#22C55E" stroke-width="8" stroke-linecap="round"/>
+  <path d="M380 230L440 204L500 230" stroke="#22C55E" stroke-width="8" stroke-linecap="round"/>
+  <rect x="34" y="286" width="224" height="44" rx="10" fill="#FFFFFF" fill-opacity="0.88"/>
+  <text x="54" y="314" fill="#065F46" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="1.5">SCHOOL CATCHMENTS</text>
+</svg>

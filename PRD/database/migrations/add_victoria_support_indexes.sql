@@ -65,7 +65,7 @@ SELECT
     tablename,
     indexname,
     indexdef,
-    pg_size_pretty(pg_relation_size(indexname::regclass)) as index_size
+    pg_size_pretty(pg_relation_size((quote_ident(schemaname) || '.' || quote_ident(indexname))::regclass)) as index_size
 FROM pg_indexes
 WHERE schemaname = 'gnaf'
 AND tablename = 'school_catchments'

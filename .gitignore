@@ -26,6 +26,8 @@ PRD/webapp/ga_services.json
 scripts/output_2077_multi.json
 PRD/webapp/test_greenvale_catchment.py
 PRD/.env
+PRD/webapp/.env
+.env
 PRD/scripts/vg_data/*
 ~$ICA-Historical-Normalised-Catastrophe-Master-Updated-2026_02.xlsx
 ICA-Historical-Normalised-Catastrophe-Master-Updated-2026_02.xlsx
@@ -33,3 +35,13 @@ antigravity-sdk-python-main.zip
 PRD/webapp/query_68_bingara.py
 PRD/webapp/query_34_avondale.py
 PRD/webapp/tests/archive/*
+
+# PRD data exports and downloaded archives
+/PRD/naplan*
+/PRD/catchments*
+/PRD/vic-catchments/*
+/PRD/*.csv
+/PRD/*.json
+/PRD/*.xlsx
+/PRD/*.zip
+/PRD/.myschool-playwright-profile/

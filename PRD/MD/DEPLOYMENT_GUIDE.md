@@ -6,6 +6,12 @@
 
 ---
 
+> **Runbook alignment note (single source of truth):**
+> Database + school search deployment sequencing has been consolidated into
+> `database/DEPLOYMENT_DATABASE_SETUP.md`.
+> Use this guide for application/server context, and use the database runbook for
+> source-data import, schema/index setup, and smoke-check SQL.
+
 ## Table of Contents
 
 1. [Overview](#overview)
@@ -845,7 +851,8 @@ The application uses a **two-query approach** to retrieve complete school inform
 
 ### Step 1: Download School Catchment Data
 
-**Source:** NSW Department of Education  
+**Source:** NSW Department of Education: https://data.nsw.gov.au/data/dataset/nsw-education-school-intake-zones-catchment-areas-for-nsw-government-schools
+  
 **Format:** ESRI Shapefile (.shp, .dbf, .prj, .shx)
 
 Place shapefiles in: `workspace/nsw_school_catchments/`
@@ -854,6 +861,13 @@ Expected files:
 - `catchments_primary.shp` (+ .dbf, .prj, .shx)
 - `catchments_secondary.shp` (+ .dbf, .prj, .shx)
 - `catchments_future.shp` (+ .dbf, .prj, .shx)
+
+
+**Source** VIC schools catchment: https://discover.data.vic.gov.au/dataset/victorian-government-school-zones-2026
+
+**Source** School Profile 2025 Data: https://acara.edu.au/contact-us/acara-data-access
+
+School Profile 2025 xlsx and School Location 2025 xlsx are found here
 
 ### Step 2: Install Spatial Libraries
 
@@ -895,7 +909,7 @@ School catchment for Sydney CBD:
 ### Step 5: Test School Search Web Interface
 
 1. Restart Flask app (if not running with debug mode)
-2. Open browser to `http://127.0.0.1:5000/school-search`
+2. Open browser to `http://127.0.0.1:5001/school-search`
 3. Test school autocomplete (type "Fort" - should show Fort St PS)
 4. Select a school and verify:
    - School information displays (name, type, year levels, address count)
@@ -918,6 +932,16 @@ School catchment for Sydney CBD:
 ---
 
 ## Production Deployment
+
+### Canonical Database + School Data Runbook
+
+For production database cutover, school source-data import sequence, and
+verification SQL, use:
+
+- `database/DEPLOYMENT_DATABASE_SETUP.md` (canonical runbook)
+- `database/PRODUCTION_DEPLOYMENT_CHECKLIST.md` (operations checklist aligned to runbook)
+
+This section remains focused on application hosting/runtime deployment.
 
 ### Option 1: Windows Server Deployment
 
@@ -1019,7 +1043,7 @@ server {
     server_name gnaf.yourdomain.com;
 
     location / {
-        proxy_pass http://127.0.0.1:5000;
+        proxy_pass http://127.0.0.1:5001;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -1953,25 +1977,140 @@ def add_security_headers(response):
 
 ### Maintenance Runbook
 
-**Monthly Tasks:**
-- Review CloudWatch alarms and metrics
-- Check RDS storage utilization
-- Review CloudWatch Logs Insights for errors
-- Update security patches (OS, Python packages)
-- Review AWS Cost Explorer for anomalies
+This section is replaced with the verified end-to-end operational runbook used in production-like local setup (December 2026), including all fixes required to make registration, homepage stats, suburb search, quick address search, and VG sale linking work.
 
-**Quarterly Tasks:**
-- RDS performance tuning (query optimization)
-- Review Auto Scaling policies
-- Update SSL certificates (if not using ACM)
-- Disaster recovery drill (restore from backup)
-- Review IAM permissions (least privilege)
+#### A. One-time platform setup (macOS/Homebrew)
 
-**Annual Tasks:**
-- Renew Reserved Instances
-- Update GNAF dataset (new release)
-- Review and update architecture
-- Security audit and penetration testing
+1. Install Python and PostgreSQL:
+   ```bash
+   brew install python@3.11 postgresql@19
+   brew services start postgresql@19
+   ```
+2. Ensure Python 3.11 is default in shell:
+   ```bash
+   echo 'export PATH="/opt/homebrew/opt/python@3.11/libexec/bin:$PATH"' >> ~/.zprofile
+   source ~/.zprofile
+   python3 --version
+   ```
+3. Optional GUI:
+   ```bash
+   brew install --cask pgadmin4
+   ```
+4. Install extensions:
+   ```bash
+   brew install postgis pgvector
+   ```
+   In DB:
+   ```sql
+   CREATE EXTENSION IF NOT EXISTS postgis;
+   CREATE EXTENSION IF NOT EXISTS vector;
+   ```
+
+#### B. Database bootstrap
+
+1. Create role/database:
+   ```sql
+   CREATE ROLE prd_user WITH LOGIN PASSWORD '...';
+   CREATE DATABASE gnaf_db OWNER prd_user;
+   ```
+2. Create schemas:
+   ```sql
+   CREATE SCHEMA IF NOT EXISTS gnaf;
+   CREATE SCHEMA IF NOT EXISTS webapp;
+   ```
+3. Use PRD env file:
+   - `PRD/.env`
+   ```env
+   DB_HOST=localhost
+   DB_PORT=5432
+   DB_NAME=gnaf_db
+   DB_USER=prd_user
+   DB_PASSWORD=...
+   ```
+
+#### C. Load G-NAF core (PSVC, GDA2020)
+
+1. Download latest all-states PSVC archive from data.gov.au/Geoscape and extract.
+2. Create official G-NAF tables using release scripts:
+   - `G-NAF/Extras/GNAF_TableCreation_Scripts/create_tables_ansi.sql`
+3. Load **Authority Code** and **Standard** PSV files.
+4. Add constraints **after loading**:
+   - `G-NAF/Extras/GNAF_TableCreation_Scripts/add_fk_constraints.sql`
+5. Apply PRD performance indexes:
+   - `PRD/database/setup/create_indexes.sql`
+6. Analyze all GNAF tables:
+   ```sql
+   ANALYZE gnaf.address_detail;
+   ANALYZE gnaf.address_default_geocode;
+   -- or analyze all gnaf tables
+   ```
+
+#### D. Required PRD derived objects (must exist)
+
+Create these objects after core load:
+
+1. `gnaf.suburb_postcode` (required by suburb/postcode search APIs).
+2. `gnaf.stats_summary` and `gnaf.stats_by_state` materialized views (required by home page stats).
+3. `gnaf.address_full_text` materialized view with indexes (required by quick full-address autocomplete).
+4. Ensure quick-search SQL uses case-insensitive matching (`ILIKE`) for `full_address` and case-insensitive `state` matching in `autocomplete_full_address`.
+
+#### E. Auth and registration schema
+
+Run:
+- `PRD/database/migrations/001_create_users_subscriptions.sql`
+- `PRD/database/migrations/004_add_password_reset.sql`
+
+This creates `webapp.users`, `webapp.subscription_tiers`, `webapp.usage_tracking`, and reset-token columns required by registration/login/reset flows.
+
+#### F. NSW VG sales + bridge table
+
+Run:
+```bash
+cd PRD/scripts
+python3.11 load_vg_bulk_sales.py --skip-download --all-postcodes --data-dir <zip-folder>
+```
+
+If annual/weekly ZIPs are in separate folders, combine them into one processing directory first (or symlink them into one folder).
+
+If bridge build fails with missing columns on `public.gnaf_vg_sale_link`, add:
+```sql
+ALTER TABLE public.gnaf_vg_sale_link
+  ADD COLUMN IF NOT EXISTS vg_district_code TEXT,
+  ADD COLUMN IF NOT EXISTS vg_property_id TEXT;
+```
+Then rebuild bridge only:
+```bash
+python3.11 load_vg_bulk_sales.py --skip-download --bridge-only --all-postcodes --data-dir <zip-folder>
+```
+
+#### G. Permissions runbook
+
+Grant app role access:
+```sql
+GRANT ALL PRIVILEGES ON DATABASE gnaf_db TO prd_user;
+GRANT ALL PRIVILEGES ON SCHEMA gnaf, public, webapp TO prd_user;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA gnaf, public, webapp TO prd_user;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA gnaf, public, webapp TO prd_user;
+GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA gnaf, public, webapp TO prd_user;
+```
+Also set default privileges for future objects in those schemas.
+
+#### H. Final functional validation checklist
+
+1. Registration works (no `relation "webapp.users" does not exist`).
+2. Home page `/api/stats` returns totals/localities/streets.
+3. `/api/search/suburbs` works (`gnaf.suburb_postcode` present).
+4. Full-address autocomplete `/api/autocomplete/full-address` returns rows (`gnaf.address_full_text` present).
+5. Address results show `last_sold_price/last_sale_date` via `public.gnaf_vg_sale_link`.
+6. Confirm sample checks:
+   ```sql
+   SELECT COUNT(*) FROM gnaf.address_detail;
+   SELECT COUNT(*) FROM gnaf.suburb_postcode;
+   SELECT COUNT(*) FROM gnaf.stats_by_state;
+   SELECT COUNT(*) FROM gnaf.address_full_text;
+   SELECT COUNT(*) FROM public.nsw_vg_sales_history;
+   SELECT COUNT(*) FROM public.gnaf_vg_sale_link;
+   ```
 
 ---
 
@@ -2026,7 +2165,7 @@ pg_dump -U postgres -d gnaf_db -F c -b -v -f $backupFile
 
 ```powershell
 # Test API endpoint
-Invoke-RestMethod -Uri "http://localhost:5000/api/stats"
+Invoke-RestMethod -Uri "http://localhost:5001/api/stats"
 ```
 
 **Monitor database performance:**
@@ -2049,13 +2188,22 @@ ORDER BY idx_scan ASC;
 
 **When new GNAF release is available:**
 
-1. Download new GNAF data
-2. Backup current database
-3. Truncate tables
-4. Run `load_psv_to_postgres.py` with new data
-5. Rebuild indexes: `psql -f create_indexes.sql`
-6. Refresh materialized views
-7. Test application
+1. Download latest **G-NAF PSVC (GDA2020, all states)**.
+2. Backup database.
+3. Recreate core GNAF tables from official release table script.
+4. Load Authority Code + Standard PSV files.
+5. Add PK/FK constraints (post-load).
+6. Recreate PRD-required derived objects:
+   - `gnaf.suburb_postcode`
+   - `gnaf.stats_summary`
+   - `gnaf.stats_by_state`
+   - `gnaf.address_full_text`
+7. Rebuild PRD indexes and run `ANALYZE`.
+8. Re-run auth migrations if missing:
+   - `001_create_users_subscriptions.sql`
+   - `004_add_password_reset.sql`
+9. Refresh/rebuild VG sales bridge if NSW sales data changed.
+10. Run functional checks for registration, stats, suburb search, and quick address autocomplete.
 
 ---
 
@@ -2292,7 +2440,7 @@ New-NetFirewallRule -DisplayName "Flask GNAF" -Direction Inbound -Protocol TCP -
 | Service | Port | Purpose |
 |---------|------|---------|
 | PostgreSQL | 5432 | Database server |
-| Flask (Dev) | 5000 | Web application |
+| Flask (Dev) | 5001 | Web application |
 | NGINX | 80 | HTTP reverse proxy |
 | NGINX SSL | 443 | HTTPS reverse proxy |
 

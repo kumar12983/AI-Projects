@@ -1,0 +1,30 @@
+<svg width="640" height="360" viewBox="0 0 640 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAFC"/>
+      <stop offset="0.5" stop-color="#E0F2FE"/>
+      <stop offset="1" stop-color="#DBEAFE"/>
+    </linearGradient>
+    <linearGradient id="route" x1="104" y1="260" x2="522" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0EA5E9"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="24" fill="url(#bg)"/>
+  <g opacity="0.45" stroke="#FFFFFF" stroke-width="4">
+    <path d="M56 96H584"/>
+    <path d="M56 166H584"/>
+    <path d="M56 236H584"/>
+    <path d="M120 56V304"/>
+    <path d="M220 56V304"/>
+    <path d="M320 56V304"/>
+    <path d="M420 56V304"/>
+    <path d="M520 56V304"/>
+  </g>
+  <path d="M104 258C172 258 174 194 228 194C286 194 288 242 336 242C402 242 408 122 484 122H522" stroke="url(#route)" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="104" cy="258" r="13" fill="#0EA5E9"/>
+  <circle cx="336" cy="242" r="13" fill="#0EA5E9"/>
+  <circle cx="522" cy="122" r="13" fill="#1D4ED8"/>
+  <rect x="34" y="286" width="198" height="44" rx="10" fill="#FFFFFF" fill-opacity="0.9"/>
+  <text x="54" y="314" fill="#1E3A8A" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="1.5">ROUTE + COMMUTE</text>
+</svg>

@@ -7,7 +7,6 @@ connection mocked out. Covers:
   - Invalid/missing inputs → 400 / 422 validation errors
   - Auth-protected routes → 401/302 when unauthenticated
 """
-import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -229,6 +228,24 @@ class TestAutocompleteFullAddress:
         with patch("blueprints.search.get_db_connection", return_value=conn):
             resp = client.get(f"{self.ENDPOINT}?q=George+St&state=NSW")
         assert resp.status_code == 200
+
+
+# ===========================================================================
+# Routes demo page
+# ===========================================================================
+
+class TestRoutesPages:
+    def test_route_demo_page_renders(self, client):
+        resp = client.get("/route-demo")
+        assert resp.status_code == 200
+        assert b'id="origin"' in resp.data
+        assert b'id="destination"' in resp.data
+
+    def test_routes_alias_page_renders(self, client):
+        resp = client.get("/routes")
+        assert resp.status_code == 200
+        assert b'id="origin"' in resp.data
+        assert b'id="route-form"' in resp.data
 
 
 # ===========================================================================

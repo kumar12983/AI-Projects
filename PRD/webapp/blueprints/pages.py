@@ -43,3 +43,9 @@ def test_autocomplete():
 @login_required
 def school_rankings_page():
     return render_template('school_rankings.html')
+
+
+@pages_bp.route('/route-demo')
+@pages_bp.route('/routes')
+def route_demo_page():
+    return render_template('route_demo.html')

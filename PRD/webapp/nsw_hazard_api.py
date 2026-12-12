@@ -24,6 +24,7 @@ import sys
 import json
 import argparse
 import requests
+from typing import Optional
 
 # Force UTF-8 on Windows consoles (cp1252 cannot render unicode symbols)
 if hasattr(sys.stdout, "reconfigure"):
@@ -74,7 +75,7 @@ REQUEST_TIMEOUT = 15  # seconds
 # STEP 1: GEOCODING
 # ---------------------------------------------------------------------------
 
-def _geocode_nsw_portal(address: str) -> tuple[float, float] | None:
+def _geocode_nsw_portal(address: str) -> Optional[tuple[float, float]]:
     """Try NSW Spatial Portal geocoder first (most accurate for NSW parcels)."""
     # Build a WHERE clause that accepts partial matches
     upper = address.upper()
@@ -101,7 +102,7 @@ def _geocode_nsw_portal(address: str) -> tuple[float, float] | None:
     return None
 
 
-def _geocode_nominatim(address: str) -> tuple[float, float, str] | None:
+def _geocode_nominatim(address: str) -> Optional[tuple[float, float, str]]:
     """Fallback geocoder via OpenStreetMap Nominatim."""
     params = {
         "q": address + ", NSW, Australia",

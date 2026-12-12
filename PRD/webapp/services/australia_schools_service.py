@@ -3,6 +3,7 @@ Australia-wide school (5 km radius) service — all SQL from blueprints/australi
 """
 import json
 import traceback
+from typing import Optional
 
 from psycopg2.extras import RealDictCursor
 
@@ -41,7 +42,7 @@ def autocomplete_australia_schools(conn, query: str, state: str = '') -> list:
         ]
 
 
-def get_australia_school_info(conn, acara_sml_id) -> dict | None:
+def get_australia_school_info(conn, acara_sml_id) -> Optional[dict]:
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -63,6 +64,24 @@ def get_australia_school_info(conn, acara_sml_id) -> dict | None:
         school = cur.fetchone()
         if not school:
             return None
+
+        cur.execute(
+            """
+            SELECT
+                calendar_year,
+                year_level,
+                reading,
+                writing,
+                numeracy,
+                grammar,
+                spelling
+            FROM gnaf.school_naplan
+            WHERE acara_sml_id = %s
+            ORDER BY calendar_year DESC, year_level
+            """,
+            (acara_sml_id,),
+        )
+        naplan_rows = cur.fetchall()
 
         vic_catchment_id = None
         if school['has_catchment'] != 'Y' and school['state'] == 'VIC':
@@ -96,25 +115,45 @@ def get_australia_school_info(conn, acara_sml_id) -> dict | None:
         'school_name':      school['school_name'],
         'state':            school['state'],
         'sector':           school['school_sector'],
+        'school_sector':    school['school_sector'],
         'latitude':         float(school['latitude'])  if school['latitude']  else None,
         'longitude':        float(school['longitude']) if school['longitude'] else None,
         'school_id':        vic_catchment_id if vic_catchment_id else school['school_id'],
         'has_catchment':    'Y' if (school['has_catchment'] == 'Y' or vic_catchment_id) else school['has_catchment'],
         'buffer_geojson':   geom_5km_buffer,
         'year_range':       school['year_range'],
+        'year_levels':      school['year_range'],
         'school_type':      school['school_type'],
+        'school_type_full': school['school_type'],
         'school_url':       school['school_url'],
         'acara_url':        acara_url,
+        'school_profile_url': acara_url,
         'naplan_url':       naplan_url,
-        'icsea':            school['icsea'],
-        'icsea_percentile': school['icsea_percentile'],
+        'icsea':            float(school['icsea']) if school['icsea'] is not None else None,
+        'icsea_score':      float(school['icsea']) if school['icsea'] is not None else None,
+        'icsea_percentile': (
+            float(school['icsea_percentile'])
+            if school['icsea_percentile'] is not None else None
+        ),
+        'naplan_scores': [
+            {
+                'calendar_year': int(row['calendar_year']),
+                'year_level': int(row['year_level']),
+                'reading': float(row['reading']) if row['reading'] is not None else None,
+                'writing': float(row['writing']) if row['writing'] is not None else None,
+                'numeracy': float(row['numeracy']) if row['numeracy'] is not None else None,
+                'grammar': float(row['grammar']) if row['grammar'] is not None else None,
+                'spelling': float(row['spelling']) if row['spelling'] is not None else None,
+            }
+            for row in naplan_rows
+        ],
     }
 
 
 def get_australia_school_addresses(conn, acara_sml_id: int,
                                    street_number: str = '', street: str = '',
                                    suburb: str = '', postcode: str = '', state: str = '',
-                                   limit: int = 100, offset: int = 0) -> dict | None:
+                                   limit: int = 100, offset: int = 0) -> Optional[dict]:
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             "SELECT latitude, longitude FROM gnaf.school_profile_2025 WHERE acara_sml_id = %s LIMIT 1",

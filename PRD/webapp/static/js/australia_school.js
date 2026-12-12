@@ -18,6 +18,7 @@ let australiaMap = null;
 let geojsonLayer = null;
 let currentOffset = 0;
 let totalAddresses = 0;
+let currentSchoolRouteOrigin = '';
 const PAGE_SIZE = 100;
 
 // DOM Elements
@@ -110,9 +111,106 @@ australiaSchoolSearchForm.addEventListener('submit', async (e) => {
 // Display School Info
 // ============================================
 
+function renderNaplanScores(data) {
+    const container = document.getElementById('naplanScores-container');
+    const output = document.getElementById('naplanResultsByYear');
+    const citation = document.getElementById('naplanScoresSource');
+    const scores = Array.isArray(data.naplan_scores) ? data.naplan_scores : [];
+
+    output.replaceChildren();
+    if (!scores.length) {
+        container.style.display = 'none';
+        return;
+    }
+
+    const grouped = scores.reduce((years, score) => {
+        const year = Number(score.calendar_year);
+        if (!years.has(year)) years.set(year, []);
+        years.get(year).push(score);
+        return years;
+    }, new Map());
+
+    [...grouped.entries()]
+        .sort(([a], [b]) => b - a)
+        .forEach(([calendarYear, yearScores]) => {
+            const block = document.createElement('section');
+            block.className = 'naplan-year-block';
+
+            const heading = document.createElement('h4');
+            heading.className = 'naplan-year-heading';
+            heading.textContent = calendarYear;
+            block.appendChild(heading);
+
+            const tableWrap = document.createElement('div');
+            tableWrap.className = 'naplan-table-wrap';
+            const table = document.createElement('table');
+            table.className = 'naplan-table';
+            table.setAttribute('aria-label', `${calendarYear} NAPLAN school average scores`);
+
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            ['Year level', 'Reading', 'Writing', 'Spelling', 'Grammar', 'Numeracy']
+                .forEach((label) => {
+                    const th = document.createElement('th');
+                    th.scope = 'col';
+                    th.textContent = label;
+                    headerRow.appendChild(th);
+                });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            yearScores
+                .slice()
+                .sort((a, b) => Number(a.year_level) - Number(b.year_level))
+                .forEach((score) => {
+                    const row = document.createElement('tr');
+                    const values = [
+                        `Year ${score.year_level}`,
+                        score.reading,
+                        score.writing,
+                        score.spelling,
+                        score.grammar,
+                        score.numeracy,
+                    ];
+                    values.forEach((value, index) => {
+                        const cell = document.createElement(index === 0 ? 'th' : 'td');
+                        if (index === 0) {
+                            cell.scope = 'row';
+                        } else {
+                            cell.className = 'naplan-score';
+                        }
+                        if (index === 0) {
+                            cell.textContent = value;
+                        } else {
+                            cell.textContent = value === null || value === undefined
+                                ? '—'
+                                : Number(value).toString();
+                        }
+                        row.appendChild(cell);
+                    });
+                    tbody.appendChild(row);
+                });
+            table.appendChild(tbody);
+            tableWrap.appendChild(table);
+            block.appendChild(tableWrap);
+            output.appendChild(block);
+        });
+
+    const latestYear = Math.max(...scores.map((score) => Number(score.calendar_year)));
+    const sourceUrl = data.naplan_url
+        || `https://myschool.edu.au/school/${data.acara_sml_id}/naplan/results/${latestYear}#studentresult`;
+    citation.href = sourceUrl.replace(/\/naplan\/results\/?(?:\d+)?(?:#.*)?$/, `/naplan/results/${latestYear}#studentresult`);
+    citation.textContent = `Source: ACARA My School · ${latestYear}`;
+    container.style.display = 'block';
+}
+
 function displaySchoolInfo(data) {
     console.log('displaySchoolInfo called with:', data.school_name);
     currentAcaraId = data.acara_sml_id;
+    currentSchoolRouteOrigin = [data.school_name, data.state, 'Australia']
+        .filter(Boolean)
+        .join(', ');
     console.log('Set currentAcaraId to:', currentAcaraId);
     
     document.getElementById('schoolName').textContent = data.school_name;
@@ -144,13 +242,16 @@ function displaySchoolInfo(data) {
         document.getElementById('schoolProfile-container').style.display = 'none';
     }
 
-    // NAPLAN Scores
-    if (data.naplan_url) {
-        document.getElementById('naplanScores').href = data.naplan_url;
-        document.getElementById('naplanScores-container').style.display = 'flex';
+    // Route button (prefill origin with selected school, keep destination blank)
+    if (data.school_name) {
+        document.getElementById('schoolRoute').href =
+            `/routes?origin=${encodeURIComponent(currentSchoolRouteOrigin)}&clearDestination=1`;
+        document.getElementById('schoolRoute-container').style.display = 'flex';
     } else {
-        document.getElementById('naplanScores-container').style.display = 'none';
+        document.getElementById('schoolRoute-container').style.display = 'none';
     }
+
+    renderNaplanScores(data);
 
     // ICSEA Score
     if (data.icsea_score) {
